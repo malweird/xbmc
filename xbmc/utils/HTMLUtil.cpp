@@ -196,7 +196,7 @@ void CHTMLUtil::ConvertHTMLToW(const std::wstring& strHTML, std::wstring& strStr
   }
 
   iPos = strStripped.find(L"&#");
-  while (iPos > 0 && iPos < strStripped.size() - 4)
+  while (iPos != std::wstring::npos)
   {
     size_t iStart = iPos + 1;
     iPos += 2;
