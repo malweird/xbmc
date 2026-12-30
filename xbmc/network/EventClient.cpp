@@ -102,6 +102,19 @@ bool CEventClient::AddPacket(std::unique_ptr<CEventPacket> packet)
   ResetTimeout();
   if ( packet->Size() > 1 )
   {
+    if (packet->Sequence() == 0 || packet->Sequence() > packet->Size())
+    {
+      CLog::Log(LOGWARNING,
+                "CEventClient::AddPacket - received packet with invalid sequence number ({} of {}) "
+                "from eventclient {}",
+                packet->Sequence(), packet->Size(), m_deviceName);
+      return false;
+    }
+
+    // a different size means the packet belongs to another message
+    if (!m_seqPackets.empty() && m_seqPackets.begin()->second->Size() != packet->Size())
+      m_seqPackets.clear();
+
     //! @todo limit payload size
     if (m_seqPackets[packet->Sequence()])
     {

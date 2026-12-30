@@ -1,4 +1,5 @@
 set(SOURCES TestDNSNameCache.cpp
+            TestEventClient.cpp
             TestIpAddress.cpp
             TestNetwork.cpp
             TestNetworkFileItemClassify.cpp
