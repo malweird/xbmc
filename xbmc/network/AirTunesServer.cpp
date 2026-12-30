@@ -86,14 +86,17 @@ unsigned int CAirTunesServer::m_cachedCurrentTime = 0;
 std::map<std::string, std::string> decodeDMAP(const char *buffer, unsigned int size)
 {
   std::map<std::string, std::string> result;
+  constexpr unsigned int itemHeaderSize = 8; // 4 bytes tag, 4 bytes length
   unsigned int offset = 8;
-  while (offset < size)
+  while (offset < size && size - offset >= itemHeaderSize)
   {
     std::string tag;
     tag.append(buffer + offset, 4);
     offset += 4;
     uint32_t length = Endian_SwapBE32(*(const uint32_t *)(buffer + offset));
     offset += sizeof(uint32_t);
+    if (length > size - offset)
+      break;
     std::string content;
     content.append(buffer + offset, length);//possible fixme - utf8?
     offset += length;
