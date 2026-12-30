@@ -20,7 +20,10 @@
 #include "utils/URIUtils.h"
 #include "utils/log.h"
 
+#include <algorithm>
 #include <memory>
+#include <string>
+#include <vector>
 
 #include <netdb.h>
 #include <netinet/in.h>
@@ -669,64 +672,27 @@ void Xcddb::addInexactList(const char *list)
 void Xcddb::addInexactListLine(int line_cnt, const char *line, int len)
 {
   // rock c90cf90f Modern Talking / Album: Victory (The 11th Album)
-  int search4 = 0;
-  char genre[100]; // 0
-  char discid[10]; // 1
-  char artist[1024]; // 2
-  char title[1024];
-  char cddb_command[1024];
-  int start = 0;
-  // //writeLog("addInexactListLine Start");
-  for (int i = 0;i < len;i++)
+  const std::string entry(line, std::max(len, 0));
+  const size_t genreEnd = entry.find(' ');
+  if (genreEnd == std::string::npos)
+    return;
+  const size_t discidEnd = entry.find(' ', genreEnd + 1);
+  if (discidEnd == std::string::npos)
+    return;
+
+  m_mapInexact_cddb_command_list[line_cnt] = "cddb read " + entry.substr(0, discidEnd);
+
+  std::string artist;
+  std::string title = entry.substr(discidEnd + 1);
+  if (const size_t separator = title.rfind(" / "); separator != std::string::npos)
   {
-    switch (search4)
-    {
-    case 0:
-      if (line[i] == ' ')
-      {
-        strncpy(genre, line, i);
-        genre[i] = 0x00;
-        search4 = 1;
-        start = i + 1;
-      }
-      break;
-    case 1:
-      if (line[i] == ' ')
-      {
-        strncpy(discid, line + start, i - start);
-        discid[i - start] = 0x00;
-        search4 = 2;
-        start = i + 1;
-      }
-      break;
-    case 2:
-      if (i + 2 <= len && line[i] == ' ' && line[i + 1] == '/' && line[i + 2] == ' ')
-      {
-        strncpy(artist, line + start, i - start);
-        artist[i - start] = 0x00;
-        strncpy(title, line + (i + 3), len - (i + 3));
-        title[len - (i + 3)] = 0x00;
-      }
-      break;
-    }
+    artist = title.substr(0, separator);
+    title.erase(0, separator + 3);
   }
-  snprintf(cddb_command, sizeof(cddb_command), "cddb read %s %s", genre, discid);
 
-  m_mapInexact_cddb_command_list[line_cnt] = cddb_command;
-
-  std::string strArtist=artist;
   // You never know if you really get UTF-8 strings from cddb
-  g_charsetConverter.unknownToUTF8(artist, strArtist);
-  m_mapInexact_artist_list[line_cnt] = strArtist;
-
-  std::string strTitle=title;
-  // You never know if you really get UTF-8 strings from cddb
-  g_charsetConverter.unknownToUTF8(title, strTitle);
-  m_mapInexact_title_list[line_cnt] = strTitle;
-  // char log_string[1024];
-  // snprintf(log_string, sizeof(log_string), "%u: %s - %s",line_cnt,artist,title);
-  // //writeLog(log_string);
-  // //writeLog("addInexactListLine End");
+  g_charsetConverter.unknownToUTF8(artist, m_mapInexact_artist_list[line_cnt]);
+  g_charsetConverter.unknownToUTF8(title, m_mapInexact_title_list[line_cnt]);
 }
 
 //-------------------------------------------------------------------------------------------------------------------
@@ -748,13 +714,11 @@ bool Xcddb::queryCache( uint32_t discid )
     return false;
 
   XFILE::CFile file;
-  if (file.Open(GetCacheFile(discid)))
+  std::vector<uint8_t> buffer;
+  if (file.LoadFile(GetCacheFile(discid), buffer) > 0)
   {
     // Got a cachehit
-    char buffer[4096];
-    file.Read(buffer, 4096);
-    file.Close();
-    parseData( buffer );
+    parseData(std::string(buffer.begin(), buffer.end()).c_str());
     return true;
   }
 

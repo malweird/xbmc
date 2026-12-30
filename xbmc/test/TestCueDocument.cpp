@@ -85,3 +85,15 @@ TEST(TestCueDocument, LoadTracks)
     EXPECT_EQ(scannedItems[i]->GetMusicInfoTag()->GetDuration(), duration[i]);
   }
 }
+
+TEST(TestCueDocument, ReplayGainWithoutAValueIsIgnored)
+{
+  CCueDocument doc;
+  EXPECT_TRUE(doc.ParseTag("REM REPLAYGAIN_ALBUM_GAIN\n"
+                           "REM REPLAYGAIN_ALBUM_PEAK\n"
+                           "FILE \"a.mp3\" MP3\n"
+                           "TRACK 01 AUDIO\n"
+                           "REM REPLAYGAIN_TRACK_GAIN\n"
+                           "REM REPLAYGAIN_TRACK_PEAK\n"
+                           "INDEX 01 00:00:00\n"));
+}

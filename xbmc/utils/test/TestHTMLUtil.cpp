@@ -45,3 +45,13 @@ TEST(TestHTMLUtil, ConvertHTMLToWPlainTextAndEmpty)
   HTML::CHTMLUtil::ConvertHTMLToW(plain, out);
   EXPECT_EQ(plain, out);
 }
+
+TEST(TestHTMLUtil, ConvertHTMLToWNumericEntities)
+{
+  std::wstring out;
+  HTML::CHTMLUtil::ConvertHTMLToW(L"&#39;Tis &#x201C;quoted&#x201D;", out);
+  EXPECT_EQ(L"'Tis \u201Cquoted\u201D", out);
+
+  HTML::CHTMLUtil::ConvertHTMLToW(L"tab&#9;", out);
+  EXPECT_EQ(L"tab\t", out);
+}

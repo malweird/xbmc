@@ -37,7 +37,6 @@ CWebSocketFrame::CWebSocketFrame(const char* data, uint64_t length)
   if (data == NULL || length < LENGTH_MIN)
     return;
 
-  m_free = false;
   m_data = data;
   m_lengthFrame = length;
 
@@ -98,7 +97,8 @@ CWebSocketFrame::CWebSocketFrame(const char* data, uint64_t length)
     offset = 8;
   }
 
-  if (m_lengthFrame < LENGTH_MIN + offset + m_length)
+  const uint64_t headerLength = LENGTH_MIN + offset + (m_masked ? sizeof(m_mask) : 0);
+  if (m_lengthFrame < headerLength || m_length > m_lengthFrame - headerLength)
   {
     CLog::Log(LOGINFO, "WebSocket: Frame with invalid length received");
     reset();
@@ -107,17 +107,19 @@ CWebSocketFrame::CWebSocketFrame(const char* data, uint64_t length)
 
   // Get the mask
   if (m_masked)
-  {
-    std::memcpy(&m_mask, m_data + LENGTH_MIN + offset, 4);
-    offset += 4;
-  }
+    std::memcpy(&m_mask, m_data + LENGTH_MIN + offset, sizeof(m_mask));
 
-  if (m_lengthFrame != LENGTH_MIN + offset + m_length)
-    m_lengthFrame = LENGTH_MIN + offset + m_length;
+  m_lengthFrame = headerLength + m_length;
+
+  // Frames of a fragmented message outlive the buffer they were received in
+  char* frameData = new char[m_lengthFrame];
+  std::memcpy(frameData, data, m_lengthFrame);
+  m_data = frameData;
+  m_free = true;
 
   // Get application data
   if (m_length > 0)
-    m_applicationData = const_cast<char *>(m_data + LENGTH_MIN + offset);
+    m_applicationData = frameData + headerLength;
   else
     m_applicationData = NULL;
 

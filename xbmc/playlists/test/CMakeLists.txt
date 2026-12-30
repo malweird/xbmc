@@ -3,6 +3,7 @@ set(SOURCES TestPlayList.cpp
             TestPlayListB4S.cpp
             TestPlayListFactory.cpp
             TestPlayListFileItemClassify.cpp
+            TestPlayListM3U.cpp
             TestPlayListPLS.cpp
             TestPlayListWPL.cpp
             TestPlayListXML.cpp

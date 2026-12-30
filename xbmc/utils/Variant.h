@@ -120,6 +120,12 @@ public:
 
   const char *c_str() const;
 
+  /*!
+   \brief Access a wide string without copying it
+   \return a view valid until this is modified, or an empty view if this isn't a wide string
+   */
+  std::wstring_view wideStringView() const;
+
   void swap(CVariant& rhs) noexcept;
 
 private:

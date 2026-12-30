@@ -52,13 +52,13 @@ void CDVDSubtitleTagMicroDVD::ConvertLine(std::string& strUTF8)
             }
             else if ((tagValue == "u") && (m_flag[FLAG_UNDERLINE] == 0))
             {
-              m_flag[FLAG_UNDERLINE] = (tagName == "U") ? TAG_ALL_LINE : TAG_ONE_LINE;
+              m_flag[FLAG_UNDERLINE] = (tagName == "Y") ? TAG_ALL_LINE : TAG_ONE_LINE;
               strUTF8.insert(pos, "{\\u1}");
               pos += 5;
             }
             else if ((tagValue == "s") && (m_flag[FLAG_STRIKETHROUGH] == 0))
             {
-              m_flag[FLAG_STRIKETHROUGH] = (tagName == "S") ? TAG_ALL_LINE : TAG_ONE_LINE;
+              m_flag[FLAG_STRIKETHROUGH] = (tagName == "Y") ? TAG_ALL_LINE : TAG_ONE_LINE;
               strUTF8.insert(pos, "{\\s1}");
               pos += 5;
             }

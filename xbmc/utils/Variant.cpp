@@ -597,6 +597,12 @@ const char *CVariant::c_str() const
                     m_data);
 }
 
+std::wstring_view CVariant::wideStringView() const
+{
+  const auto* str = std::get_if<std::wstring>(&m_data);
+  return str ? std::wstring_view(*str) : std::wstring_view();
+}
+
 void CVariant::swap(CVariant& rhs) noexcept
 {
   if (type() == VariantTypeConstNull)

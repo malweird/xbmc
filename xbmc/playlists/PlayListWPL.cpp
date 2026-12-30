@@ -70,8 +70,8 @@ bool CPlayListWPL::LoadData(std::istream& stream)
   if (pHeadElement )
   {
     auto* pTitelElement = pHeadElement->FirstChildElement("title");
-    if (pTitelElement )
-      m_strPlayListName = pTitelElement->Value();
+    if (pTitelElement && !pTitelElement->NoChildren())
+      m_strPlayListName = pTitelElement->FirstChild()->Value();
   }
 
   auto* pBodyElement = pRootElement->FirstChildElement("body");

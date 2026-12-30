@@ -115,7 +115,7 @@ bool CShoutcastFile::Open(const CURL& url)
   if (!m_metaint)
     m_metaint = -1;
 
-  m_buffer = new char[16*255];
+  m_buffer = new char[16 * 255 + 1];
 
   if (result)
   {
@@ -141,8 +141,11 @@ ssize_t CShoutcastFile::Read(void* lpBuf, size_t uiBufSize)
   if (m_currint >= m_metaint && m_metaint > 0)
   {
     unsigned char header;
-    m_file.Read(&header,1);
-    ReadTruncated(m_buffer, header*16);
+    if (m_file.Read(&header, 1) != 1)
+      return -1;
+    if (!ReadTruncated(m_buffer, header * 16))
+      return -1;
+    m_buffer[header * 16] = '\0';
     ExtractTagInfo(m_buffer);
     m_discarded += header*16+1;
     m_currint = 0;
@@ -317,15 +320,18 @@ bool CShoutcastFile::ExtractTagInfo(const char* buf)
   return result;
 }
 
-void CShoutcastFile::ReadTruncated(char* buf2, int size)
+bool CShoutcastFile::ReadTruncated(char* buf2, int size)
 {
   char* buf = buf2;
   while (size > 0)
   {
-    int read = m_file.Read(buf,size);
+    const ssize_t read = m_file.Read(buf, size);
+    if (read <= 0)
+      return false;
     size -= read;
     buf += read;
   }
+  return true;
 }
 
 int CShoutcastFile::IoControl(IOControl control, void* payload)

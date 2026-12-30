@@ -28,7 +28,7 @@ using namespace XFILE;
 namespace KODI::PLAYLIST
 {
 
-const char* CPlayListM3U::StartMarker = "#EXTCPlayListM3U::M3U";
+const char* CPlayListM3U::StartMarker = "#EXTM3U";
 const char* CPlayListM3U::InfoMarker = "#EXTINF";
 const char* CPlayListM3U::ArtistMarker = "#EXTART";
 const char* CPlayListM3U::AlbumMarker = "#EXTALB";

@@ -1248,7 +1248,7 @@ int StringUtils::AlphaNumericCollation(int nKey1,
       // do we have numbers?
       if (lnum != rnum)
       { // yes - and they're different!
-        return static_cast<int>(lnum - rnum);
+        return lnum < rnum ? -1 : 1;
       }
       // Advance to after digits
       i = ld;

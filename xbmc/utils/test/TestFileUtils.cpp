@@ -8,7 +8,9 @@
 
 #include "FileItem.h"
 #include "ServiceBroker.h"
+#include "URL.h"
 #include "filesystem/File.h"
+#include "settings/MediaSourceSettings.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
 #include "test/TestUtils.h"
@@ -73,6 +75,50 @@ TEST(TestFileUtils, RemoteAccessAllowsARootWithOrWithoutItsSlash)
   {
     EXPECT_TRUE(CFileUtils::RemoteAccessAllowed(path)) << path;
   }
+}
+
+//! \brief A stack or multipath is only allowed when all of its parts are
+TEST(TestFileUtils, RemoteAccessChecksEveryPartOfAPath)
+{
+  auto& sources = CMediaSourceSettings::GetInstance().GetSources(KODI::MEDIA::MediaSection::VIDEO);
+  const std::vector<CMediaSource> before = sources;
+  CMediaSource source;
+  source.strName = "Shared";
+  source.strPath = "/shared/";
+  sources = {source};
+
+  EXPECT_TRUE(CFileUtils::RemoteAccessAllowed("multipath://%2fshared%2fa%2f/%2fshared%2fb%2f/"));
+  EXPECT_FALSE(CFileUtils::RemoteAccessAllowed("multipath://%2fshared%2f/%2fprivate%2f/"));
+  EXPECT_FALSE(CFileUtils::RemoteAccessAllowed("multipath://%2fshared%2f..%2fprivate%2f/"));
+
+  EXPECT_TRUE(CFileUtils::RemoteAccessAllowed("stack:///shared/a.avi , /shared/b.avi"));
+  EXPECT_FALSE(CFileUtils::RemoteAccessAllowed("stack:///shared/a.avi , /private/b.avi"));
+  EXPECT_FALSE(CFileUtils::RemoteAccessAllowed("stack:///shared/../private/a.avi"));
+  EXPECT_FALSE(CFileUtils::RemoteAccessAllowed("stack:///private/a.avi , /../../../shared/b.avi"));
+
+  const auto inZip = [](const std::string& path, const std::string& file)
+  { return "zip://" + CURL::Encode(path) + "/" + file; };
+  const std::string mixed{"multipath://%2fshared%2f/%2fprivate%2f/"};
+  EXPECT_TRUE(CFileUtils::RemoteAccessAllowed(inZip("/shared/a.zip", "a.avi")));
+  EXPECT_TRUE(CFileUtils::RemoteAccessAllowed("stack://" + inZip("/shared/a.zip", "a.avi") + " , " +
+                                              inZip("/shared/b.zip", "b.avi")));
+  EXPECT_FALSE(CFileUtils::RemoteAccessAllowed(inZip(mixed, "a.avi")));
+  EXPECT_FALSE(CFileUtils::RemoteAccessAllowed(
+      inZip("stack:///private/a.zip , /../../../shared/b.zip", "a.avi")));
+
+  // Stacks and multipaths do not nest
+  EXPECT_FALSE(CFileUtils::RemoteAccessAllowed("stack://stack:///shared/a.avi"));
+  EXPECT_FALSE(
+      CFileUtils::RemoteAccessAllowed("stack://" + inZip("stack:///shared/a.zip", "a.avi")));
+
+  // The root of an archive, with a source of more than one path
+  source.strPath = "multipath://%2fshared%2fa%2f/%2fshared%2fb%2f/";
+  source.vecPaths = {"/shared/a/", "/shared/b/"};
+  sources = {source};
+  EXPECT_TRUE(CFileUtils::RemoteAccessAllowed(source.strPath));
+  EXPECT_FALSE(CFileUtils::RemoteAccessAllowed(inZip(source.strPath + "%2fprivate%2f/", "")));
+
+  sources = before;
 }
 
 /* Executing RenameFile() requires input from the user */

@@ -203,20 +203,7 @@ int64_t CZipFile::Seek(int64_t iFilePosition, int iWhence)
       return m_iFilePos;
 
     case SEEK_END:
-      // now this is a nasty bastard, possibly takes lotsoftime
-      // uncompress, minding m_ZStream.total_out
-
-      while (static_cast<ssize_t>(m_ZStream.total_out) <
-             static_cast<int64_t>(mZipItem.usize) + iFilePosition)
-      {
-        ssize_t iToRead =
-            (mZipItem.usize + iFilePosition - m_ZStream.total_out > blockSize)
-                ? blockSize
-                : static_cast<ssize_t>(mZipItem.usize + iFilePosition - m_ZStream.total_out);
-        if (Read(buf.data(), iToRead) != iToRead)
-          return -1;
-      }
-      return m_iFilePos;
+      return Seek(static_cast<int64_t>(mZipItem.usize) + iFilePosition, SEEK_SET);
 
     default:
       return -1;

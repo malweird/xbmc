@@ -487,6 +487,27 @@ TEST(TestHttpRanges, ParseFromEnd)
   EXPECT_EQ(range_3, range);
 }
 
+TEST(TestHttpRanges, ParseFromEndCoversAllOfAShorterFile)
+{
+  const uint64_t totalLength = 5;
+  const CHttpRange range0_4(0, totalLength - 1);
+
+  CHttpRange range;
+
+  CHttpRanges ranges;
+  EXPECT_TRUE(ranges.Parse(RANGES_START "-5", totalLength));
+  EXPECT_EQ(1U, ranges.Size());
+  EXPECT_TRUE(ranges.Get(0, range));
+  EXPECT_EQ(range0_4, range);
+
+  EXPECT_TRUE(ranges.Parse(RANGES_START "-10", totalLength));
+  EXPECT_EQ(1U, ranges.Size());
+  EXPECT_TRUE(ranges.Get(0, range));
+  EXPECT_EQ(range0_4, range);
+
+  EXPECT_FALSE(ranges.Parse(RANGES_START "-0", totalLength));
+}
+
 TEST(TestHttpRanges, ParseSingle)
 {
   const uint64_t totalLength = 5;
@@ -710,6 +731,20 @@ TEST(TestHttpRanges, ParseOrderedOverlapping)
   EXPECT_EQ(range0_0, range);
   EXPECT_TRUE(ranges.Get(1, range));
   EXPECT_EQ(range2_4, range);
+}
+
+TEST(TestHttpRanges, ParseContainedRange)
+{
+  const uint64_t totalLength = 5;
+  const CHttpRange range0_4(0, 4);
+
+  CHttpRange range;
+
+  CHttpRanges ranges;
+  EXPECT_TRUE(ranges.Parse(RANGES_START "0-4,1-2", totalLength));
+  EXPECT_EQ(1U, ranges.Size());
+  EXPECT_TRUE(ranges.Get(0, range));
+  EXPECT_EQ(range0_4, range);
 }
 
 TEST(TestHttpRanges, ParseUnorderedNotOverlapping)

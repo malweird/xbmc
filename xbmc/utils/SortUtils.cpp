@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <array>
 #include <limits>
+#include <string_view>
 
 using KODI::MEDIA::NameOf;
 
@@ -519,8 +520,8 @@ bool preliminarySort(const SortItem& left,
                      const SortItem& right,
                      bool handleFolder,
                      bool& result,
-                     std::wstring& labelLeft,
-                     std::wstring& labelRight)
+                     std::wstring_view& labelLeft,
+                     std::wstring_view& labelRight)
 {
   // make sure both items have the necessary data to do the sorting
   const auto itLeftSort = left.find(Field::SORT);
@@ -583,8 +584,8 @@ bool preliminarySort(const SortItem& left,
     }
   }
 
-  labelLeft = itLeftSort->second.asWideString();
-  labelRight = itRightSort->second.asWideString();
+  labelLeft = itLeftSort->second.wideStringView();
+  labelRight = itRightSort->second.wideStringView();
 
   return false;
 }
@@ -592,7 +593,7 @@ bool preliminarySort(const SortItem& left,
 bool SorterAscending(const SortItem &left, const SortItem &right)
 {
   bool result;
-  std::wstring labelLeft, labelRight;
+  std::wstring_view labelLeft, labelRight;
   if (preliminarySort(left, right, true, result, labelLeft, labelRight))
     return result;
 
@@ -602,7 +603,7 @@ bool SorterAscending(const SortItem &left, const SortItem &right)
 bool SorterDescending(const SortItem &left, const SortItem &right)
 {
   bool result;
-  std::wstring labelLeft, labelRight;
+  std::wstring_view labelLeft, labelRight;
   if (preliminarySort(left, right, true, result, labelLeft, labelRight))
     return result;
 
@@ -612,7 +613,7 @@ bool SorterDescending(const SortItem &left, const SortItem &right)
 bool SorterIgnoreFoldersAscending(const SortItem &left, const SortItem &right)
 {
   bool result;
-  std::wstring labelLeft, labelRight;
+  std::wstring_view labelLeft, labelRight;
   if (preliminarySort(left, right, false, result, labelLeft, labelRight))
     return result;
 
@@ -622,7 +623,7 @@ bool SorterIgnoreFoldersAscending(const SortItem &left, const SortItem &right)
 bool SorterIgnoreFoldersDescending(const SortItem &left, const SortItem &right)
 {
   bool result;
-  std::wstring labelLeft, labelRight;
+  std::wstring_view labelLeft, labelRight;
   if (preliminarySort(left, right, false, result, labelLeft, labelRight))
     return result;
 

@@ -121,6 +121,14 @@ constexpr std::array<std::string_view, 10> ALWAYS_ALLOWED_PREFIXES{
     "upnp://",
     "plugin://",
 };
+
+//! The path of the outermost archive of a rar:// or zip:// path, or else the path itself
+std::string GetArchivePath(std::string path)
+{
+  while (URIUtils::IsInArchive(path) || URIUtils::IsArchive(CURL(path)))
+    path = CURL(path).GetHostName();
+  return path;
+}
 } // namespace
 
 bool CFileUtils::RemoteAccessAllowed(const std::string &strPath)
@@ -128,11 +136,26 @@ bool CFileUtils::RemoteAccessAllowed(const std::string &strPath)
   constexpr std::array sections{MediaSection::PROGRAMS, MediaSection::FILES, MediaSection::VIDEO,
                                 MediaSection::MUSIC, MediaSection::PICTURES};
 
-  std::string realPath = URIUtils::GetRealPath(strPath);
-  // for rar:// and zip:// paths we need to extract the path to the archive
-  // instead of using the VFS path
-  while (URIUtils::IsInArchive(realPath))
-    realPath = CURL(realPath).GetHostName();
+  const std::string path = GetArchivePath(strPath);
+
+  // Every part of a stack or multipath gets opened, so every part has to be allowed.
+  // They do not nest, and rejecting that keeps a client from choosing the recursion depth.
+  if (URIUtils::IsContainerPath(path))
+  {
+    std::vector<std::string> parts;
+    if (URIUtils::IsMultiPath(path))
+      CMultiPathDirectory::GetPaths(path, parts);
+    else
+      CStackDirectory::GetPaths(path, parts);
+    return !parts.empty() &&
+           std::ranges::all_of(parts,
+                               [](const std::string& part) {
+                                 return !URIUtils::IsContainerPath(GetArchivePath(part)) &&
+                                        RemoteAccessAllowed(part);
+                               });
+  }
+
+  const std::string realPath = URIUtils::GetRealPath(path);
 
   // A root is allowed with or without its trailing slash
   std::string folderPath{realPath};

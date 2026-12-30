@@ -442,9 +442,9 @@ bool CLangInfo::Load(const std::string& langInfoPath)
 
 bool CLangInfo::UseLocaleCollation()
 {
-  const auto advancedSettings{CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()};
   if (m_localeCollation == LocaleCollation::UNCHECKED)
   {
+    const auto advancedSettings{CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()};
     // Determine collation to use. When using MySQL/MariaDB or a platform that does not support
     // locale language collation then use accent folding internal equivalent of utf8_general_ci
     m_localeCollation = LocaleCollation::UNAVAILABLE;

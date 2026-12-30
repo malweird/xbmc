@@ -256,7 +256,8 @@ void CRssReader::GetNewsItems(tinyxml2::XMLNode* channelXmlNode, int iFeed)
       {
         if (!childNode->NoChildren() && *i == strName)
         {
-          std::string htmlText = childNode->FirstChild()->Value();
+          const auto* textNode = childNode->FirstChild();
+          std::string htmlText = textNode->Value();
 
           // This usually happens in right-to-left languages where they want to
           // specify in the RSS body that the text should be RTL.
@@ -264,7 +265,12 @@ void CRssReader::GetNewsItems(tinyxml2::XMLNode* channelXmlNode, int iFeed)
           //  <div dir="RTL">פעילות הבינאום, W3C!</div>
           // </title>
           if (htmlText == "div" || htmlText == "span")
-            htmlText = childNode->FirstChild()->FirstChild()->Value();
+          {
+            textNode = textNode->FirstChild();
+            if (!textNode)
+              continue;
+            htmlText = textNode->Value();
+          }
 
           std::wstring unicodeText, unicodeText2;
 
