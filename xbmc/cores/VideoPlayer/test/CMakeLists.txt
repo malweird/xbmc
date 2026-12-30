@@ -1,6 +1,7 @@
 set(SOURCES TestContentGeometrySampler.cpp
             TestDVDAudioCodecPassthrough.cpp
             TestDVDFileInfo.cpp
+            TestDVDSubtitleTagMicroDVD.cpp
             TestDVDSubtitlesLibass.cpp
             TestLiveGeometryMonitor.cpp
             TestOverlayRendererUtil.cpp
