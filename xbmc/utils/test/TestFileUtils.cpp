@@ -9,6 +9,7 @@
 #include "FileItem.h"
 #include "ServiceBroker.h"
 #include "filesystem/File.h"
+#include "settings/MediaSourceSettings.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
 #include "test/TestUtils.h"
@@ -73,6 +74,28 @@ TEST(TestFileUtils, RemoteAccessAllowsARootWithOrWithoutItsSlash)
   {
     EXPECT_TRUE(CFileUtils::RemoteAccessAllowed(path)) << path;
   }
+}
+
+//! \brief A stack or multipath is only allowed when all of its parts are
+TEST(TestFileUtils, RemoteAccessChecksEveryPartOfAPath)
+{
+  auto& sources = CMediaSourceSettings::GetInstance().GetSources(KODI::MEDIA::MediaSection::VIDEO);
+  const std::vector<CMediaSource> before = sources;
+  CMediaSource source;
+  source.strName = "Shared";
+  source.strPath = "/shared/";
+  sources = {source};
+
+  EXPECT_TRUE(CFileUtils::RemoteAccessAllowed("multipath://%2fshared%2fa%2f/%2fshared%2fb%2f/"));
+  EXPECT_FALSE(CFileUtils::RemoteAccessAllowed("multipath://%2fshared%2f/%2fprivate%2f/"));
+  EXPECT_FALSE(CFileUtils::RemoteAccessAllowed("multipath://%2fshared%2f..%2fprivate%2f/"));
+
+  EXPECT_TRUE(CFileUtils::RemoteAccessAllowed("stack:///shared/a.avi , /shared/b.avi"));
+  EXPECT_FALSE(CFileUtils::RemoteAccessAllowed("stack:///shared/a.avi , /private/b.avi"));
+  EXPECT_FALSE(CFileUtils::RemoteAccessAllowed("stack:///shared/../private/a.avi"));
+  EXPECT_FALSE(CFileUtils::RemoteAccessAllowed("stack:///private/a.avi , /../../../shared/b.avi"));
+
+  sources = before;
 }
 
 /* Executing RenameFile() requires input from the user */

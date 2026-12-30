@@ -128,6 +128,15 @@ bool CFileUtils::RemoteAccessAllowed(const std::string &strPath)
   constexpr std::array sections{MediaSection::PROGRAMS, MediaSection::FILES, MediaSection::VIDEO,
                                 MediaSection::MUSIC, MediaSection::PICTURES};
 
+  // Every part of a stack or multipath gets opened, so every part has to be allowed
+  std::vector<std::string> parts;
+  if (URIUtils::IsMultiPath(strPath))
+    CMultiPathDirectory::GetPaths(strPath, parts);
+  else if (URIUtils::IsStack(strPath))
+    CStackDirectory::GetPaths(strPath, parts);
+  if (!parts.empty())
+    return std::ranges::all_of(parts, RemoteAccessAllowed);
+
   std::string realPath = URIUtils::GetRealPath(strPath);
   // for rar:// and zip:// paths we need to extract the path to the archive
   // instead of using the VFS path
