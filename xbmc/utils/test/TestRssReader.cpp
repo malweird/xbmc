@@ -52,3 +52,14 @@ TEST(TestRssReader, ParseCorruptRss)
 
   EXPECT_FALSE(rssReader.Parse(content, 0));
 }
+
+TEST(TestRssReader, ParseEmptyMarkupInTitle)
+{
+  std::vector<std::string> urls{"dummy"};
+  std::vector<int> times{0};
+  CRssReader rssReader;
+  rssReader.Create(nullptr, urls, times, 0, false);
+
+  EXPECT_TRUE(
+      rssReader.Parse("<rss><channel><item><title><div/></title></item></channel></rss>", 0));
+}
