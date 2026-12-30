@@ -14,6 +14,8 @@
 #include "utils/URIUtils.h"
 
 #include <fstream>
+#include <sstream>
+
 #include <gtest/gtest.h>
 
 using namespace KODI;
@@ -44,4 +46,13 @@ TEST(TestPlayListB4S, LoadData)
 
   const CFileItemPtr item {playlist[2]};
   EXPECT_EQ(item->GetMusicInfoTag()->GetDuration(), 264);
+}
+
+TEST(TestPlayListB4S, AnEntryMayHaveAnEmptyNameAndLength)
+{
+  std::istringstream is("<WasabiXML><playlist label=\"List\"><entry Playstring=\"file:/a.mp3\">"
+                        "<Name></Name><Length/></entry></playlist></WasabiXML>");
+  PLAYLIST::CPlayListB4S playlist;
+  EXPECT_TRUE(playlist.LoadData(is));
+  EXPECT_EQ(playlist.size(), 1);
 }

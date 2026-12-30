@@ -91,13 +91,15 @@ bool CPlayListB4S::LoadData(std::istream& stream)
       auto* pNodeInfo = pEntryElement->FirstChildElement("Name");
       auto* pNodeLength = pEntryElement->FirstChildElement("Length");
       long lDuration = 0;
-      if (pNodeLength)
+      if (pNodeLength && !pNodeLength->NoChildren())
       {
         lDuration = atol(pNodeLength->FirstChild()->Value());
       }
       if (pNodeInfo)
       {
-        std::string strInfo = pNodeInfo->FirstChild()->Value();
+        std::string strInfo;
+        if (!pNodeInfo->NoChildren())
+          strInfo = pNodeInfo->FirstChild()->Value();
         strFileName = URIUtils::SubstitutePath(strFileName);
         CUtil::GetQualifiedFilename(m_strBasePath, strFileName);
         CFileItemPtr newItem(new CFileItem(strFileName, strInfo));
