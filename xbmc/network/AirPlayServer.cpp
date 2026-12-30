@@ -15,6 +15,7 @@
 #include "FileItemList.h"
 #include "ServiceBroker.h"
 #include "URL.h"
+#include "Util.h"
 #include "application/ApplicationComponents.h"
 #include "application/ApplicationPlayer.h"
 #include "application/ApplicationVolumeHandling.h"
@@ -1084,7 +1085,7 @@ int CAirPlayServer::CTCPClient::ProcessRequest( std::string& responseHeader,
       }
 
       if (!photoCacheId.empty())
-        tmpFileName += photoCacheId;
+        tmpFileName += CUtil::MakeLegalFileName(photoCacheId);
       else
         tmpFileName += "airplay_photo";
 
