@@ -418,6 +418,23 @@ TEST(TestStringUtils, AlphaNumericCompare)
   EXPECT_EQ(StringUtils::AlphaNumericCompare(L"12345678901234567890", L"12345678901234567890"), 0);
 }
 
+TEST(TestStringUtils, AlphaNumericCollationOrdersLargeNumbers)
+{
+  const auto collate = [](std::string_view left, std::string_view right)
+  {
+    return StringUtils::AlphaNumericCollation(static_cast<int>(left.size()), left.data(),
+                                              static_cast<int>(right.size()), right.data());
+  };
+
+  EXPECT_LT(collate("2", "12"), 0);
+  EXPECT_GT(collate("12", "2"), 0);
+
+  // Differences that do not fit in an int
+  EXPECT_GT(collate("3000000000", "1"), 0);
+  EXPECT_LT(collate("1", "3000000000"), 0);
+  EXPECT_NE(collate("4294967296", "0"), 0);
+}
+
 TEST(TestStringUtils, TimeStringToSeconds)
 {
   EXPECT_EQ(77455, StringUtils::TimeStringToSeconds("21:30:55"));
