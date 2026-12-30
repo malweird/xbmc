@@ -20,8 +20,9 @@
 #include "utils/log.h"
 
 #include <iostream>
+#include <map>
+#include <memory>
 #include <string>
-#include <vector>
 
 using namespace XFILE;
 
@@ -30,17 +31,11 @@ using namespace XFILE;
 
 namespace
 {
-bool Resize(std::vector<std::shared_ptr<CFileItem>>& items, size_t newSize)
+struct Entry
 {
-  if (newSize == 0)
-    return false;
-
-  while (items.size() < newSize)
-  {
-    items.emplace_back(std::make_shared<CFileItem>());
-  }
-  return true;
-}
+  CFileItem item;
+  std::string path;
+};
 } // unnamed namespace
 
 namespace KODI::PLAYLIST
@@ -114,8 +109,7 @@ bool CPlayListPLS::Load(const std::string &strFile)
       return false;
   }
 
-  std::vector<std::shared_ptr<CFileItem>> items;
-  std::vector<std::string> paths;
+  std::map<int, Entry> entries;
 
   bool bFailed = false;
   while (file.ReadLine(strLine))
@@ -130,14 +124,10 @@ bool CPlayListPLS::Load(const std::string &strFile)
       StringUtils::ToLower(strLeft);
       StringUtils::TrimLeft(strLeft);
 
-      if (strLeft == "numberofentries")
+      if (StringUtils::StartsWith(strLeft, "file"))
       {
-        items.reserve(std::atoi(strValue.c_str()));
-      }
-      else if (StringUtils::StartsWith(strLeft, "file"))
-      {
-        const size_t idx = std::atoi(strLeft.c_str() + 4);
-        if (!Resize(items, idx))
+        const int idx = std::atoi(strLeft.c_str() + 4);
+        if (idx < 1)
         {
           bFailed = true;
           break;
@@ -148,8 +138,9 @@ bool CPlayListPLS::Load(const std::string &strFile)
                                       URIUtils::GetFileName(strFileName)))
           continue;
 
-        if (items[idx - 1]->GetLabel().empty())
-          items[idx - 1]->SetLabel(URIUtils::GetFileName(strValue));
+        Entry& entry = entries[idx];
+        if (entry.item.GetLabel().empty())
+          entry.item.SetLabel(URIUtils::GetFileName(strValue));
         CFileItem item(strValue, false);
         if (bShoutCast && !MUSIC::IsAudio(item))
           strValue.replace(0, 7, "shout://");
@@ -157,30 +148,28 @@ bool CPlayListPLS::Load(const std::string &strFile)
         strValue = URIUtils::SubstitutePath(strValue);
         CUtil::GetQualifiedFilename(m_strBasePath, strValue);
         g_charsetConverter.unknownToUTF8(strValue);
-        if (paths.size() < idx)
-          paths.resize(idx);
-        paths[idx - 1] = strValue;
+        entry.path = strValue;
       }
       else if (StringUtils::StartsWith(strLeft, "title"))
       {
-        const size_t idx = std::atoi(strLeft.c_str() + 5);
-        if (!Resize(items, idx))
+        const int idx = std::atoi(strLeft.c_str() + 5);
+        if (idx < 1)
         {
           bFailed = true;
           break;
         }
         g_charsetConverter.unknownToUTF8(strValue);
-        items[idx - 1]->SetLabel(strValue);
+        entries[idx].item.SetLabel(strValue);
       }
       else if (StringUtils::StartsWith(strLeft, "length"))
       {
-        const size_t idx = std::atoi(strLeft.c_str() + 6);
-        if (!Resize(items, idx))
+        const int idx = std::atoi(strLeft.c_str() + 6);
+        if (idx < 1)
         {
           bFailed = true;
           break;
         }
-        items[idx - 1]->GetMusicInfoTag()->SetDuration(std::atoi(strValue.c_str()));
+        entries[idx].item.GetMusicInfoTag()->SetDuration(std::atoi(strValue.c_str()));
       }
       else if (strLeft == "playlistname")
       {
@@ -201,10 +190,10 @@ bool CPlayListPLS::Load(const std::string &strFile)
   else
   {
     // add entries
-    for (size_t i = 0; i < paths.size(); ++i)
+    for (const auto& [idx, entry] : entries)
     {
-      if (!paths[i].empty())
-        Add(std::make_shared<CFileItem>(*items[i], paths[i]));
+      if (!entry.path.empty())
+        Add(std::make_shared<CFileItem>(entry.item, entry.path));
     }
   }
 

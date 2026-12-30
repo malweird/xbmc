@@ -57,3 +57,36 @@ TEST(TestPlayListPLS, EntriesKeepTheirTitleAndLength)
   EXPECT_EQ(playlist[1]->GetPath(), "http://example.com/two");
   EXPECT_EQ(playlist[1]->GetLabel(), "two");
 }
+
+TEST(TestPlayListPLS, EntryNumbersDoNotSizeThePlayList)
+{
+  const std::string path{
+      URIUtils::AddFileToFolder(CSpecialProtocol::TranslatePath("special://temp/"), "sparse.pls")};
+  {
+    std::ofstream file(path);
+    file << "[playlist]\nNumberOfEntries=-1\nFile2000000000=http://example.com/last\n"
+            "File1=http://example.com/first\n";
+  }
+
+  PLAYLIST::CPlayListPLS playlist;
+  EXPECT_TRUE(playlist.Load(path));
+  std::remove(path.c_str());
+
+  ASSERT_EQ(playlist.size(), 2);
+  EXPECT_EQ(playlist[0]->GetPath(), "http://example.com/first");
+  EXPECT_EQ(playlist[1]->GetPath(), "http://example.com/last");
+}
+
+TEST(TestPlayListPLS, AnEntryNumberBelowOneIsRejected)
+{
+  const std::string path{URIUtils::AddFileToFolder(
+      CSpecialProtocol::TranslatePath("special://temp/"), "negative.pls")};
+  {
+    std::ofstream file(path);
+    file << "[playlist]\nFile-1=http://example.com/stream\nNumberOfEntries=1\n";
+  }
+
+  PLAYLIST::CPlayListPLS playlist;
+  EXPECT_FALSE(playlist.Load(path));
+  std::remove(path.c_str());
+}
