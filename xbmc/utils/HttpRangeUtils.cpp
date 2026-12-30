@@ -261,18 +261,17 @@ bool CHttpRanges::Parse(const std::string& header, uint64_t totalLength)
     if (!hasStart && !hasEnd)
       return false;
 
-    // make sure that the end position makes sense
-    if (hasEnd)
-      end = std::min(end, lastPossiblePosition);
-
     if (!hasStart && hasEnd)
     {
       // the range is defined as the number of bytes from the end
-      start = totalLength - end;
+      start = totalLength - std::min(end, totalLength);
       end = lastPossiblePosition;
     }
     else if (hasStart && !hasEnd)
       end = lastPossiblePosition;
+
+    // make sure that the end position makes sense
+    end = std::min(end, lastPossiblePosition);
 
     // make sure the start position makes sense
     if (start > lastPossiblePosition)
@@ -305,9 +304,9 @@ void CHttpRanges::SortAndCleanup()
     // check if the current and the previous range overlap
     if (previous->GetLastPosition() + 1 >= range->GetFirstPosition())
     {
-      // combine the previous and the current ranges by setting the last position of the previous range
-      // to the last position of the current range
-      previous->SetLastPosition(range->GetLastPosition());
+      // combine the previous and the current ranges by extending the previous range to the last
+      // position covered by either of them
+      previous->SetLastPosition(std::max(previous->GetLastPosition(), range->GetLastPosition()));
 
       // then remove the current range which is not needed anymore
       range = m_ranges.erase(range);
