@@ -756,7 +756,8 @@ std::string getStringFromPlist(plist_t node)
   std::string ret;
   char *tmpStr = nullptr;
   plist_get_string_val(node, &tmpStr);
-  ret = tmpStr;
+  if (tmpStr)
+    ret = tmpStr;
   free(tmpStr);
   return ret;
 }

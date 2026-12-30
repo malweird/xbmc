@@ -11,6 +11,10 @@ if(TARGET ${APP_NAME_LC}::MicroHttpd)
   list(APPEND SOURCES TestWebServer.cpp)
 endif()
 
+if(TARGET ${APP_NAME_LC}::Plist)
+  list(APPEND SOURCES TestAirPlayServer.cpp)
+endif()
+
 if(TARGET ${APP_NAME_LC}::Shairplay)
   list(APPEND SOURCES TestAirTunesServer.cpp)
 endif()
