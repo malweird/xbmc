@@ -388,6 +388,8 @@ void CAirPlayServer::Process()
             CLog::Log(LOGINFO, "AIRPLAY Server: Disconnection detected");
             m_connections[i].Disconnect();
             m_connections.erase(m_connections.begin() + i);
+            std::erase_if(m_reverseSockets,
+                          [socket](const auto& entry) { return entry.second == socket; });
           }
         }
       }
@@ -473,10 +475,8 @@ CAirPlayServer::CTCPClient::CTCPClient()
 }
 
 CAirPlayServer::CTCPClient::CTCPClient(const CTCPClient& client)
-: m_lastEvent(EVENT_NONE)
 {
   Copy(client);
-  m_httpParser = new HttpParser();
 }
 
 CAirPlayServer::CTCPClient::~CTCPClient()
@@ -486,8 +486,11 @@ CAirPlayServer::CTCPClient::~CTCPClient()
 
 CAirPlayServer::CTCPClient& CAirPlayServer::CTCPClient::operator=(const CTCPClient& client)
 {
-  Copy(client);
-  m_httpParser = new HttpParser();
+  if (this != &client)
+  {
+    delete m_httpParser;
+    Copy(client);
+  }
   return *this;
 }
 
@@ -577,10 +580,12 @@ void CAirPlayServer::CTCPClient::Copy(const CTCPClient& client)
   m_socket            = client.m_socket;
   m_cliaddr           = client.m_cliaddr;
   m_addrlen           = client.m_addrlen;
-  m_httpParser        = client.m_httpParser;
+  m_httpParser        = client.m_httpParser ? new HttpParser(*client.m_httpParser) : nullptr;
   m_authNonce         = client.m_authNonce;
   m_bAuthenticated    = client.m_bAuthenticated;
   m_sessionCounter    = client.m_sessionCounter;
+  m_sessionId         = client.m_sessionId;
+  m_lastEvent         = client.m_lastEvent;
 }
 
 
