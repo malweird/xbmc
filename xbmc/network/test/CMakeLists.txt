@@ -19,4 +19,8 @@ if(TARGET ${APP_NAME_LC}::Shairplay)
   list(APPEND SOURCES TestAirTunesServer.cpp)
 endif()
 
+if(ENABLE_OPTICAL)
+  list(APPEND SOURCES TestCDDB.cpp)
+endif()
+
 core_add_test_library(network_test)
